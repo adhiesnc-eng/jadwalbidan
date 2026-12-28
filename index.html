@@ -393,6 +393,8 @@
     const CANDIDATE_COLLECTIONS = ["users", "bidan", "absensi", "pegawai", "petugas", "karyawan", "staff"];
     const LOCAL_STORAGE_KEY = "schedule_bidan_db_cache";
     const SCHED_BACKUP_PREFIX = "ugd_jadwal_jaga_bidan_backup_";
+    const MAIN_SCHED_BACKUP_PREFIX = "ugd_jadwal_jaga_backup_";
+    const BIDAN_PROFESI_LABEL = "Bidan Jaga";
 
     const app = initializeApp(firebaseConfig);
     const firestoreDb = getFirestore(app);
@@ -460,13 +462,20 @@
         });
     }
 
+    function isBidanItem(item) {
+        if (!item || typeof item !== "object") return false;
+        const p = String(item.profesi || item.role || item.jabatan || "").toLowerCase();
+        const uid = String(item.id_unik || "").toUpperCase();
+        return p.includes("bidan") || uid.startsWith("UGD-BDN") || uid.includes("BDN");
+    }
+
     function registerMidwifeMeta(cleanName, d = {}) {
         const key = normalizeNameKey(cleanName);
         if (!key) return;
         const prev = midwifeMetaByName[key] || {};
         midwifeMetaByName[key] = {
             nama: d.nama || prev.nama || cleanName,
-            profesi: d.profesi || prev.profesi || "Bidan",
+            profesi: BIDAN_PROFESI_LABEL,
             id_unik: String(d.id_unik || prev.id_unik || "").toUpperCase(),
             no_wa: String(d.no_wa || prev.no_wa || "")
         };
@@ -700,30 +709,102 @@
 
     function mapShiftCodeToBucket(code) {
         const c = String(code || "").trim().toUpperCase();
-        if (c === "P" || c === "PAGI") return "Pagi";
+        if (c === "P" || c === "PAGI" || c === "POLI") return "Pagi";
         if (c === "S" || c === "SIANG") return "Siang";
-        if (c === "M" || c === "MALAM") return "Malam";
-        return c || null;
+        if (c === "M" || c === "MALAM" || c === "PONED") return "Malam";
+        return null;
+    }
+
+    function mergeDayBucketsWithBidan(existingDayObj, bidanBuckets) {
+        const base = {
+            Pagi: Array.isArray(existingDayObj?.Pagi) ? existingDayObj.Pagi.filter(x => !isBidanItem(x)) : [],
+            Siang: Array.isArray(existingDayObj?.Siang) ? existingDayObj.Siang.filter(x => !isBidanItem(x)) : [],
+            Malam: Array.isArray(existingDayObj?.Malam) ? existingDayObj.Malam.filter(x => !isBidanItem(x)) : [],
+            Izin: Array.isArray(existingDayObj?.Izin) ? existingDayObj.Izin.filter(x => !isBidanItem(x)) : [],
+            Cuti: Array.isArray(existingDayObj?.Cuti) ? existingDayObj.Cuti.filter(x => !isBidanItem(x)) : []
+        };
+
+        ["Pagi", "Siang", "Malam"].forEach(shiftName => {
+            const bidanList = Array.isArray(bidanBuckets[shiftName]) ? bidanBuckets[shiftName] : [];
+            base[shiftName] = [...base[shiftName], ...bidanList];
+        });
+
+        return base;
     }
 
     async function syncJadwalJagaCollection(year, monthIdx) {
         const ym = `${year}-${String(monthIdx + 1).padStart(2, "0")}`;
         const dim = new Date(year, monthIdx + 1, 0).getDate();
-        const daysMap = {};
+        const bidanDaysMap = {};
+
         for (let d = 1; d <= dim; d++) {
             const ymd = `${ym}-${String(d).padStart(2, "0")}`;
             const buckets = { Pagi: [], Siang: [], Malam: [] };
             db.officers.forEach(name => {
-                const bucket = mapShiftCodeToBucket(getShiftForDate(db.schedule, name, year, monthIdx, d));
+                const rawCode = getShiftForDate(db.schedule, name, year, monthIdx, d);
+                const bucket = mapShiftCodeToBucket(rawCode);
                 if (!bucket) return;
-                if (!buckets[bucket]) buckets[bucket] = [];
                 const meta = midwifeMetaByName[normalizeNameKey(name)] || {};
-                buckets[bucket].push({ nama: meta.nama || name, profesi: "Bidan", id_unik: meta.id_unik || "", no_wa: meta.no_wa || "" });
+                buckets[bucket].push({
+                    nama: meta.nama || name,
+                    profesi: BIDAN_PROFESI_LABEL,
+                    id_unik: meta.id_unik || "",
+                    no_wa: meta.no_wa || "",
+                    kode_shift: rawCode
+                });
             });
-            daysMap[ymd] = buckets;
+            bidanDaysMap[ymd] = buckets;
         }
-        try { localStorage.setItem(SCHED_BACKUP_PREFIX + ym, JSON.stringify({ bulan: ym, days: daysMap })); } catch (_) {}
-        await setDoc(doc(firestoreDb, "jadwal_jaga_bidan", ym), { bulan: ym, days: daysMap, updated_at: new Date().toISOString() }, { merge: true });
+
+        // 1. Simpan cadangan khusus bidan
+        try {
+            localStorage.setItem(SCHED_BACKUP_PREFIX + ym, JSON.stringify({
+                bulan: ym,
+                profesi: BIDAN_PROFESI_LABEL,
+                days: bidanDaysMap
+            }));
+        } catch (_) {}
+
+        // 2. Simpan ke koleksi jadwal_jaga_bidan/{YYYY-MM}
+        await setDoc(doc(firestoreDb, "jadwal_jaga_bidan", ym), {
+            bulan: ym,
+            profesi: BIDAN_PROFESI_LABEL,
+            days: bidanDaysMap,
+            updated_at: new Date().toISOString()
+        }, { merge: true });
+
+        // 3. Gabungkan & simpan ke koleksi utama jadwal_jaga/{YYYY-MM} agar terbaca aplikasi Absensi Jaga UGD
+        const mainRef = doc(firestoreDb, "jadwal_jaga", ym);
+        const mainSnap = await getDoc(mainRef);
+        const existingDays = (mainSnap.exists() && mainSnap.data() && typeof mainSnap.data().days === "object")
+            ? mainSnap.data().days
+            : {};
+
+        const mergedDays = { ...existingDays };
+        Object.keys(bidanDaysMap).forEach(ymd => {
+            mergedDays[ymd] = mergeDayBucketsWithBidan(existingDays[ymd], bidanDaysMap[ymd]);
+        });
+
+        await setDoc(mainRef, {
+            bulan: ym,
+            days: mergedDays,
+            updated_at: new Date().toISOString()
+        }, { merge: true });
+
+        // 4. Sinkronkan juga cache lokal utama Absensi Jaga UGD (termasuk kunci per profesi bidan_jaga)
+        try {
+            localStorage.setItem(`${MAIN_SCHED_BACKUP_PREFIX}${ym}`, JSON.stringify({
+                bulan: ym,
+                days: mergedDays,
+                saved_at: new Date().toISOString()
+            }));
+            localStorage.setItem(`${MAIN_SCHED_BACKUP_PREFIX}bidan_jaga_${ym}`, JSON.stringify({
+                bulan: ym,
+                profesi: BIDAN_PROFESI_LABEL,
+                days: mergedDays,
+                saved_at: new Date().toISOString()
+            }));
+        } catch (_) {}
     }
 
     function loadFromLocalCache() {
@@ -921,8 +1002,9 @@
             }, { merge: true });
             await syncJadwalJagaCollection(y, m);
             saveToLocalCache();
-            showToast("Jadwal bidan tersimpan!");
+            showToast("Jadwal bidan tersimpan & masuk ke Absensi UGD!");
         } catch (e) {
+            console.error(e);
             alert("Gagal menyimpan ke Firebase!");
         } finally {
             btn.disabled = false; btn.innerText = "💾 Simpan";
