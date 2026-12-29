@@ -3,6 +3,7 @@ const CACHE_NAME = `pkm-jadwal-perawat-${CACHE_VERSION}`;
 
 const CORE_ASSETS = [
   "./",
+  "./index.html",
   "./perawat-jadwal.html",
   "./rekap-perawat.html",
   "./admin-lisensi-perawat.html",
@@ -66,7 +67,7 @@ self.addEventListener("fetch", (event) => {
           }
           return res;
         })
-        .catch(() => caches.match(req).then((cached) => cached || caches.match("./perawat-jadwal.html")))
+        .catch(() => caches.match(req).then((cached) => cached || caches.match("./index.html")))
     );
     return;
   }
