@@ -279,30 +279,31 @@
     </div>
 </div>
 
-<!-- MODAL KLAIM VOUCHER / LANGGANAN 1 TAHUN -->
-<div id="modal-license" class="modal-overlay" onclick="if(event.target === this) closeLicenseModal()">
-    <div class="modal-card">
+<!-- MODAL NOTIFIKASI / PENGINGAT DARI ADMIN (TANPA MENGUNCI EDIT/SIMPAN) -->
+<div id="modal-notifications" class="modal-overlay" onclick="if(event.target === this) closeNotificationsModal()">
+    <div class="modal-card max-w-lg">
         <div class="flex justify-between items-center mb-3">
             <div>
-                <h3 class="font-black text-rose-950 text-base uppercase">Lisensi & Perpanjangan</h3>
-                <p class="text-[9px] font-bold text-rose-400 uppercase tracking-widest">Masa Aktif 1 Tahun Aplikasi</p>
+                <h3 class="font-black text-rose-950 text-base uppercase">Pengingat & Notifikasi</h3>
+                <p class="text-[9px] font-bold text-rose-400 uppercase tracking-widest">Pesan dari Admin (Tersimpan Lokal Saat Offline)</p>
             </div>
-            <button onclick="closeLicenseModal()" class="w-8 h-8 flex items-center justify-center bg-rose-50 rounded-full text-rose-400">✕</button>
+            <div class="flex items-center gap-1.5">
+                <button type="button" onclick="syncNotificationsFromCloud(true)" class="px-2.5 py-1.5 bg-pink-50 hover:bg-pink-100 text-pink-700 rounded-lg text-[8px] font-black uppercase border border-pink-200">
+                    🔄 Cek Pesan
+                </button>
+                <button type="button" onclick="closeNotificationsModal()" class="w-8 h-8 flex items-center justify-center bg-rose-50 rounded-full text-rose-400">✕</button>
+            </div>
         </div>
 
-        <div id="license-modal-status" class="p-3 rounded-xl border text-[11px] font-bold mb-3 bg-rose-50 border-pink-200 text-rose-950">
-            Memeriksa status langganan...
+        <div id="notifications-modal-list" class="overflow-y-auto max-h-[55vh] space-y-2.5 pr-1">
+            <p class="text-[10px] text-slate-500 text-center py-6">Memuat pengingat...</p>
         </div>
 
-        <div class="space-y-2.5">
-            <label class="text-[9px] font-black uppercase text-rose-500 block">Masukkan Kode Voucher (+1 Tahun)</label>
-            <input type="text" id="voucher-code-input" class="w-full bg-rose-50/60 border-2 border-pink-200 p-3 rounded-xl outline-none focus:border-pink-600 font-mono font-black text-xs uppercase text-rose-950 tracking-wider" placeholder="CTH: BDN-2027-XXXX-XXXX">
-            <button id="btn-redeem-voucher" onclick="handleRedeemVoucher()" class="w-full py-3 rounded-xl font-black text-[10px] uppercase bg-pink-600 hover:bg-pink-700 text-white shadow-lg shadow-pink-100">
-                🔓 Aktifkan / Perpanjang +1 Tahun
+        <div class="border-t border-rose-100 pt-3 mt-3 flex items-center justify-between gap-2">
+            <span class="text-[9px] font-bold text-slate-500">Mode Edit & Jadwal tetap terbuka saat offline.</span>
+            <button type="button" onclick="closeNotificationsModal()" class="px-4 py-2 rounded-xl bg-rose-900 text-white text-[9px] font-black uppercase">
+                Tutup
             </button>
-            <p class="text-[9px] text-slate-500 text-center pt-1">
-                Satu kode hanya dapat digunakan 1 kali. Belum punya kode? Hubungi admin untuk perpanjangan.
-            </p>
         </div>
     </div>
 </div>
@@ -318,8 +319,8 @@
                 <h1 class="text-xl font-black tracking-tighter uppercase leading-none text-rose-950">Editor <span class="text-pink-600">Jadwal Bidan</span></h1>
                 <div class="flex flex-wrap items-center gap-2 mt-1">
                     <p class="text-[9px] font-bold text-rose-400 uppercase tracking-widest">Puskesmas Sampanahan</p>
-                    <button id="license-badge-btn" onclick="openLicenseModal()" class="px-2 py-0.5 rounded-full text-[8px] font-black uppercase bg-pink-100 text-pink-800 border border-pink-200">
-                        ⏳ Cek Lisensi...
+                    <button type="button" id="notif-badge-btn" onclick="openNotificationsModal()" class="px-2.5 py-0.5 rounded-full text-[8px] font-black uppercase bg-pink-100 text-pink-800 border border-pink-200 hover:bg-pink-200">
+                        🔔 Pengingat (0)
                     </button>
                 </div>
             </div>
@@ -343,6 +344,29 @@
             </button>
             <button data-edit-only="true" onclick="saveToCloud()" id="btn-save" class="py-3 px-2 md:px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-[9px] font-black uppercase flex items-center justify-center gap-1.5">
                 💾 Simpan
+            </button>
+        </div>
+    </div>
+
+    <!-- BANNER NOTIFIKASI / PENGINGAT DARI ADMIN (NON-BLOKIR, TERBACA OFFLINE) -->
+    <div id="admin-notif-banner" class="hidden mb-4 rounded-2xl border p-3.5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-amber-50/90 border-amber-300 text-amber-950">
+        <div class="flex items-start gap-2.5">
+            <span id="admin-notif-icon" class="text-base leading-none mt-0.5">🔔</span>
+            <div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <span id="admin-notif-title" class="text-[10px] font-black uppercase tracking-wide">Pengingat Admin</span>
+                    <span id="admin-notif-module" class="px-2 py-0.5 rounded-full text-[8px] font-black uppercase bg-white/80 border border-amber-300">jadwal_bidan</span>
+                    <span id="admin-notif-source" class="text-[8px] font-bold opacity-75"></span>
+                </div>
+                <p id="admin-notif-message" class="text-[11px] font-semibold mt-0.5 leading-snug"></p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2 self-end sm:self-center shrink-0">
+            <button type="button" onclick="openNotificationsModal()" class="px-2.5 py-1.5 rounded-lg bg-white/90 hover:bg-white text-[9px] font-black uppercase border border-amber-300">
+                Lihat Semua
+            </button>
+            <button type="button" onclick="dismissBannerNotification()" class="px-2.5 py-1.5 rounded-lg bg-white/70 hover:bg-white text-[9px] font-black uppercase border border-amber-200">
+                Sembunyikan
             </button>
         </div>
     </div>
@@ -449,8 +473,7 @@
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
-        getFirestore, doc, getDoc, setDoc, collection, getDocs, onSnapshot,
-        runTransaction, Timestamp, serverTimestamp
+        getFirestore, doc, getDoc, setDoc, collection, getDocs, onSnapshot, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -466,6 +489,7 @@
     const CANDIDATE_COLLECTIONS = ["users", "bidan", "absensi", "pegawai", "petugas", "karyawan", "staff"];
     const ATTENDANCE_LOG_COLLECTIONS = ["absensi_jaga", "absensi_ugd", "log_absensi", "riwayat_absensi", "kehadiran", "absensi"];
     const LOCAL_STORAGE_KEY = "schedule_bidan_db_cache";
+    const NOTIF_CACHE_KEY = `pkm_admin_notifications_cache_${TENANT_ID}`;
     const SCHED_BACKUP_PREFIX = "ugd_jadwal_jaga_bidan_backup_";
     const MAIN_SCHED_BACKUP_PREFIX = "ugd_jadwal_jaga_backup_";
     const BIDAN_PROFESI_LABEL = "Bidan Jaga";
@@ -473,7 +497,6 @@
     const app = initializeApp(firebaseConfig);
     const firestoreDb = getFirestore(app);
     const SCHEDULE_DOC_REF = doc(firestoreDb, "jadwal_config_bidan", "main");
-    const SUB_DOC_REF = doc(firestoreDb, "app_subscriptions", TENANT_ID);
 
     const DEFAULT_BIDKOR = [
         { id: "bidkor-1", jabatan: "Bidan Koordinator (Bidkor)", nama: "BIDKOR PUSKESMAS SAMPANAHAN" }
@@ -493,11 +516,11 @@
         config: { shifts: ["P", "S", "M", "POLI", "PONED"] }
     };
     let midwifeMetaByName = {};
-    // Map: "NAMA_KEY|YYYY-MM-DD" -> { state: "sedang" | "sudah", shiftCode: string, cellText: string, titleText: string }
     let scanAttendanceMap = new Map();
+    let notificationsList = [];
+    let dismissedTopNotifId = "";
     let viewMode = 'monthly';
     let appMode = 'view';
-    let licenseState = { valid: true, inGrace: false, message: "Memeriksa..." };
     let deferredInstallPrompt = null;
 
     const monthNames = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
@@ -512,6 +535,163 @@
         container.appendChild(t);
         setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 400); }, 3000);
     }
+
+    /* ---------- NOTIFIKASI / PENGINGAT DARI ADMIN (OFFLINE-READY, NON-BLOKIR) ---------- */
+    function isNotificationRelevantToBidan(item) {
+        if (!item || typeof item !== "object") return false;
+        if (item.active === false) return false;
+        const tenant = String(item.tenantId || TENANT_ID).toLowerCase();
+        if (tenant && tenant !== TENANT_ID && tenant !== "all" && tenant !== "*") return false;
+        const mod = String(item.module || item.targetModule || "jadwal_bidan").toLowerCase();
+        return ["all", "jadwal_bidan", "bidan", "absensi", "jadwal_jaga"].includes(mod);
+    }
+
+    function normalizeNotificationItem(docId, d, isOfflineCached = false) {
+        const tsMs = d.updatedAt?.toDate
+            ? d.updatedAt.toDate().getTime()
+            : (d.createdAt?.toDate ? d.createdAt.toDate().getTime() : (Date.parse(d.updatedAt || d.createdAt || "") || 0));
+        return {
+            id: String(d.id || docId || `notif-${tsMs}`),
+            title: String(d.title || "Pengingat Jadwal & Layanan").trim(),
+            message: String(d.message || "").trim(),
+            module: String(d.module || d.targetModule || "jadwal_bidan").trim(),
+            level: String(d.level || "info").toLowerCase() === "peringatan" ? "peringatan" : "info",
+            active: d.active !== false,
+            tsMs,
+            isOfflineCached
+        };
+    }
+
+    function saveNotificationsToLocalCache(items) {
+        try {
+            localStorage.setItem(NOTIF_CACHE_KEY, JSON.stringify({
+                updatedAt: Date.now(),
+                items: items.map(x => ({
+                    id: x.id,
+                    title: x.title,
+                    message: x.message,
+                    module: x.module,
+                    level: x.level,
+                    active: x.active,
+                    tsMs: x.tsMs
+                }))
+            }));
+        } catch (_) {}
+    }
+
+    function loadNotificationsFromLocalCache() {
+        try {
+            const raw = localStorage.getItem(NOTIF_CACHE_KEY);
+            if (!raw) return [];
+            const parsed = JSON.parse(raw);
+            if (!Array.isArray(parsed?.items)) return [];
+            return parsed.items
+                .map(x => normalizeNotificationItem(x.id, x, true))
+                .filter(isNotificationRelevantToBidan)
+                .sort((a, b) => b.tsMs - a.tsMs);
+        } catch (_) {
+            return [];
+        }
+    }
+
+    function renderNotificationsUI(fromOfflineCache = false) {
+        const activeItems = notificationsList.filter(isNotificationRelevantToBidan);
+        const badge = document.getElementById('notif-badge-btn');
+        if (badge) {
+            const hasWarning = activeItems.some(x => x.level === "peringatan");
+            badge.className = hasWarning
+                ? "px-2.5 py-0.5 rounded-full text-[8px] font-black uppercase bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200"
+                : "px-2.5 py-0.5 rounded-full text-[8px] font-black uppercase bg-pink-100 text-pink-800 border border-pink-200 hover:bg-pink-200";
+            badge.innerText = `🔔 Pengingat (${activeItems.length})`;
+        }
+
+        const banner = document.getElementById('admin-notif-banner');
+        const topItem = activeItems.find(x => x.id !== dismissedTopNotifId) || null;
+        if (banner && topItem) {
+            const isWarn = topItem.level === "peringatan";
+            banner.className = isWarn
+                ? "mb-4 rounded-2xl border p-3.5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-amber-50 border-amber-300 text-amber-950"
+                : "mb-4 rounded-2xl border p-3.5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-pink-50/90 border-pink-300 text-rose-950";
+            document.getElementById('admin-notif-icon').innerText = isWarn ? "⚠️" : "🔔";
+            document.getElementById('admin-notif-title').innerText = topItem.title;
+            document.getElementById('admin-notif-module').innerText = topItem.module;
+            document.getElementById('admin-notif-source').innerText = (fromOfflineCache || !navigator.onLine) ? "• Cache Offline" : "";
+            document.getElementById('admin-notif-message').innerText = topItem.message;
+        } else if (banner) {
+            banner.classList.add('hidden');
+        }
+
+        const modalList = document.getElementById('notifications-modal-list');
+        if (modalList) {
+            if (activeItems.length === 0) {
+                modalList.innerHTML = `<div class="p-5 rounded-xl bg-rose-50/60 border border-pink-100 text-center text-[11px] font-semibold text-slate-500">Belum ada pengingat aktif dari Admin.</div>`;
+            } else {
+                modalList.innerHTML = activeItems.map(item => {
+                    const isWarn = item.level === "peringatan";
+                    const dtLabel = item.tsMs ? new Date(item.tsMs).toLocaleDateString("id-ID") : "";
+                    return `
+                        <div class="p-3 rounded-xl border ${isWarn ? "bg-amber-50 border-amber-200 text-amber-950" : "bg-pink-50/70 border-pink-200 text-rose-950"}">
+                            <div class="flex items-center justify-between gap-2 mb-1">
+                                <span class="text-[11px] font-black">${isWarn ? "⚠️" : "🔔"} ${item.title}</span>
+                                <span class="px-2 py-0.5 rounded-full text-[8px] font-black uppercase ${isWarn ? "bg-amber-200 text-amber-950" : "bg-pink-200 text-pink-900"}">${item.module}</span>
+                            </div>
+                            <p class="text-[11px] font-medium leading-relaxed">${item.message}</p>
+                            ${dtLabel ? `<p class="text-[9px] opacity-70 mt-1 font-mono">Diperbarui: ${dtLabel}</p>` : ""}
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+    }
+
+    window.dismissBannerNotification = function () {
+        const activeItems = notificationsList.filter(isNotificationRelevantToBidan);
+        if (activeItems.length > 0) {
+            dismissedTopNotifId = activeItems[0].id;
+        }
+        renderNotificationsUI(!navigator.onLine);
+    };
+
+    window.openNotificationsModal = function () {
+        renderNotificationsUI(!navigator.onLine);
+        document.getElementById('modal-notifications').style.display = 'flex';
+        syncNotificationsFromCloud(false);
+    };
+
+    window.closeNotificationsModal = function () {
+        document.getElementById('modal-notifications').style.display = 'none';
+    };
+
+    window.syncNotificationsFromCloud = async function (showToastWhenDone = false) {
+        const cached = loadNotificationsFromLocalCache();
+        if (cached.length > 0 && notificationsList.length === 0) {
+            notificationsList = cached;
+            renderNotificationsUI(true);
+        }
+
+        try {
+            const snap = await getDocs(collection(firestoreDb, "app_notifications"));
+            const fresh = [];
+            snap.forEach(ds => {
+                const item = normalizeNotificationItem(ds.id, ds.data() || {}, false);
+                if (isNotificationRelevantToBidan(item)) {
+                    fresh.push(item);
+                }
+            });
+            fresh.sort((a, b) => b.tsMs - a.tsMs);
+            notificationsList = fresh;
+            saveNotificationsToLocalCache(fresh);
+            renderNotificationsUI(false);
+            if (showToastWhenDone) showToast("Pengingat diperbarui");
+        } catch (err) {
+            console.warn("Mode offline / gagal memuat notifikasi, pakai cache lokal:", err);
+            if (cached.length > 0) {
+                notificationsList = cached;
+            }
+            renderNotificationsUI(true);
+            if (showToastWhenDone) showToast("Menampilkan pengingat tersimpan (offline)");
+        }
+    };
 
     /* ---------- MENU / TOMBOL INSTALL PWA ---------- */
     function isStandaloneMode() {
@@ -897,119 +1077,6 @@
         document.getElementById("modal-rekap-absen").style.display = "none";
     };
 
-    /* ---------- LISENSI 1 TAHUN & VOUCHER ---------- */
-    function updateLicenseUI() {
-        const badge = document.getElementById('license-badge-btn');
-        const box = document.getElementById('license-modal-status');
-        if (licenseState.valid && !licenseState.inGrace) {
-            badge.className = "px-2 py-0.5 rounded-full text-[8px] font-black uppercase bg-emerald-100 text-emerald-700 border border-emerald-200";
-            badge.innerText = `✓ Aktif (${licenseState.daysLeft} hari)`;
-            box.className = "p-3 rounded-xl border text-[11px] font-bold mb-3 bg-emerald-50 border-emerald-200 text-emerald-900";
-        } else if (licenseState.valid && licenseState.inGrace) {
-            badge.className = "px-2 py-0.5 rounded-full text-[8px] font-black uppercase bg-amber-100 text-amber-700 border border-amber-200";
-            badge.innerText = `⚠ Masa Tenggang (${licenseState.graceLeft} hari)`;
-            box.className = "p-3 rounded-xl border text-[11px] font-bold mb-3 bg-amber-50 border-amber-200 text-amber-900";
-        } else {
-            badge.className = "px-2 py-0.5 rounded-full text-[8px] font-black uppercase bg-rose-100 text-rose-700 border border-rose-200";
-            badge.innerText = "✕ Lisensi Expired";
-            box.className = "p-3 rounded-xl border text-[11px] font-bold mb-3 bg-rose-50 border-rose-200 text-rose-800";
-        }
-        box.innerText = licenseState.message || licenseState.reason || "Status tidak diketahui.";
-    }
-
-    async function checkSubscriptionStatus() {
-        try {
-            const snap = await getDoc(SUB_DOC_REF);
-            if (!snap.exists()) {
-                licenseState = { valid: false, inGrace: false, reason: "Lisensi belum terdaftar. Masukkan kode voucher 1 tahun untuk aktivasi." };
-                updateLicenseUI();
-                return licenseState;
-            }
-            const sub = snap.data() || {};
-            if (sub.status === "suspended") {
-                licenseState = { valid: false, inGrace: false, reason: "Langganan dinonaktifkan oleh admin." };
-                updateLicenseUI();
-                return licenseState;
-            }
-            const expDate = sub.expiresAt?.toDate ? sub.expiresAt.toDate() : new Date(sub.expiresAt);
-            const nowMs = Date.now();
-            const expMs = expDate.getTime();
-            const graceDays = Number(sub.graceDays ?? 3);
-            const graceEndMs = expMs + graceDays * 86400000;
-
-            if (nowMs <= expMs) {
-                const daysLeft = Math.ceil((expMs - nowMs) / 86400000);
-                licenseState = { valid: true, inGrace: false, daysLeft, expiresAt: expDate, message: `Aktif s.d. ${expDate.toLocaleDateString("id-ID")} (sisa ${daysLeft} hari).` };
-            } else if (nowMs <= graceEndMs) {
-                const graceLeft = Math.ceil((graceEndMs - nowMs) / 86400000);
-                licenseState = { valid: true, inGrace: true, graceLeft, expiresAt: expDate, message: `Masa tenggang ${graceLeft} hari (habis ${expDate.toLocaleDateString("id-ID")}). Segera perpanjang.` };
-            } else {
-                licenseState = { valid: false, inGrace: false, expiresAt: expDate, reason: `Langganan 1 tahun berakhir pada ${expDate.toLocaleDateString("id-ID")}. Mode Edit & Simpan dikunci.` };
-            }
-        } catch (err) {
-            console.warn("Tidak dapat memeriksa lisensi:", err);
-            licenseState = { valid: false, inGrace: false, reason: "Gagal memverifikasi lisensi ke server (cek koneksi internet)." };
-        }
-        updateLicenseUI();
-        return licenseState;
-    }
-
-    window.openLicenseModal = function () {
-        updateLicenseUI();
-        document.getElementById('modal-license').style.display = 'flex';
-    };
-    window.closeLicenseModal = function () {
-        document.getElementById('modal-license').style.display = 'none';
-    };
-
-    window.handleRedeemVoucher = async function () {
-        const input = document.getElementById('voucher-code-input');
-        const btn = document.getElementById('btn-redeem-voucher');
-        const code = String(input.value || "").trim().toUpperCase();
-        if (!code) return showToast("Masukkan kode voucher!");
-
-        btn.disabled = true;
-        btn.innerText = "⏳ Memproses...";
-        try {
-            const codeRef = doc(firestoreDb, "license_codes", code);
-            const newExpiry = await runTransaction(firestoreDb, async (tx) => {
-                const codeSnap = await tx.get(codeRef);
-                if (!codeSnap.exists()) throw new Error("Kode voucher tidak ditemukan.");
-                const codeData = codeSnap.data() || {};
-                if (codeData.status !== "unused") throw new Error("Kode voucher sudah pernah digunakan.");
-
-                const subSnap = await tx.get(SUB_DOC_REF);
-                const subData = subSnap.exists() ? subSnap.data() : {};
-                const curExp = subData.expiresAt?.toDate ? subData.expiresAt.toDate() : null;
-
-                const nowDt = new Date();
-                const base = (curExp && curExp > nowDt) ? new Date(curExp.getTime()) : nowDt;
-                base.setFullYear(base.getFullYear() + 1);
-
-                tx.update(codeRef, { status: "used", usedBy: TENANT_ID, usedAt: serverTimestamp() });
-                tx.set(SUB_DOC_REF, {
-                    tenantName: subData.tenantName || "Puskesmas Sampanahan",
-                    status: "active",
-                    graceDays: subData.graceDays ?? 3,
-                    expiresAt: Timestamp.fromDate(base),
-                    updatedAt: serverTimestamp()
-                }, { merge: true });
-
-                return base;
-            });
-
-            input.value = "";
-            await checkSubscriptionStatus();
-            showToast(`Aktif +1 tahun s.d. ${newExpiry.toLocaleDateString("id-ID")}`);
-            closeLicenseModal();
-        } catch (err) {
-            alert(err.message || "Gagal menukar kode voucher.");
-        } finally {
-            btn.disabled = false;
-            btn.innerText = "🔓 Aktifkan / Perpanjang +1 Tahun";
-        }
-    };
-
     /* ---------- TABEL BIDKOR & BIDAN DESA ---------- */
     function renderBidkorTable() {
         const tbody = document.getElementById('bidkor-tbody');
@@ -1226,14 +1293,7 @@
         localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(db));
     }
 
-    window.setAppMode = async function (mode) {
-        if (mode === 'edit') {
-            const st = await checkSubscriptionStatus();
-            if (!st.valid) {
-                openLicenseModal();
-                return;
-            }
-        }
+    window.setAppMode = function (mode) {
         appMode = mode;
         document.getElementById('app-mode-view').className = mode === 'view' ? 'btn-toggle active flex-1 text-center' : 'btn-toggle inactive flex-1 text-center';
         document.getElementById('app-mode-edit').className = mode === 'edit' ? 'btn-toggle active flex-1 text-center' : 'btn-toggle inactive flex-1 text-center';
@@ -1391,14 +1451,14 @@
     };
 
     window.saveToCloud = async function () {
-        const st = await checkSubscriptionStatus();
-        if (!st.valid) return openLicenseModal();
         if (appMode !== 'edit') return showToast("Aktifkan mode Edit dulu");
+
+        ensureAssignmentsInOfficers();
+        saveToLocalCache();
 
         const btn = document.getElementById('btn-save');
         btn.disabled = true; btn.innerText = "⏳...";
         try {
-            ensureAssignmentsInOfficers();
             const y = parseInt(document.getElementById('select-year').value);
             const m = parseInt(document.getElementById('select-month').value);
             await setDoc(SCHEDULE_DOC_REF, {
@@ -1410,11 +1470,10 @@
                 updatedAt: serverTimestamp()
             }, { merge: true });
             await syncJadwalJagaCollection(y, m);
-            saveToLocalCache();
             showToast("Jadwal bidan tersimpan & masuk ke Absensi!");
         } catch (e) {
-            console.error(e);
-            alert("Gagal menyimpan ke Firebase!");
+            console.warn("Disimpan lokal (offline/gagal kirim cloud):", e);
+            showToast("Tersimpan lokal di perangkat (mode offline)");
         } finally {
             btn.disabled = false; btn.innerText = "💾 Simpan";
         }
@@ -1469,7 +1528,7 @@
     };
 
     async function fetchData() {
-        await checkSubscriptionStatus();
+        await syncNotificationsFromCloud(false);
         try {
             const snap = await getDoc(SCHEDULE_DOC_REF);
             if (snap.exists()) {
@@ -1495,6 +1554,17 @@
                 ensureAssignmentsInOfficers();
                 renderBidkorTable(); renderVillageMidwivesTable(); renderTable();
             });
+            onSnapshot(collection(firestoreDb, "app_notifications"), ns => {
+                const items = [];
+                ns.forEach(ds => {
+                    const item = normalizeNotificationItem(ds.id, ds.data() || {}, false);
+                    if (isNotificationRelevantToBidan(item)) items.push(item);
+                });
+                items.sort((a, b) => b.tsMs - a.tsMs);
+                notificationsList = items;
+                saveNotificationsToLocalCache(items);
+                renderNotificationsUI(false);
+            });
         } catch (e) {
             console.warn("Mode offline cache:", e);
         }
@@ -1504,6 +1574,8 @@
         updateInstallButtonVisibility();
         initFilters();
         loadFromLocalCache();
+        notificationsList = loadNotificationsFromLocalCache();
+        renderNotificationsUI(!navigator.onLine);
         applyEditButtonsState();
         renderBidkorTable();
         renderVillageMidwivesTable();
