@@ -1,13 +1,13 @@
 {
-  "name": "Jadwal Bidan — UPTD Puskesmas Sampanahan",
-  "short_name": "Jadwal Bidan",
-  "description": "Editor Jadwal Jaga Bidan, Daftar Bidkor & 4 Bidan Desa, serta Rekap Bu Bidkor UPTD Puskesmas Sampanahan.",
-  "start_url": "./index.html",
+  "name": "Jadwal Perawat — UPTD Puskesmas Sampanahan",
+  "short_name": "Jadwal Perawat",
+  "description": "Editor Jadwal Jaga Perawat UGD & Rawat Inap serta Rekap Bulanan Perawat UPTD Puskesmas Sampanahan.",
+  "start_url": "./perawat-jadwal.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#fdf6f9",
-  "theme_color": "#db2777",
+  "background_color": "#f0fdfa",
+  "theme_color": "#0d9488",
   "lang": "id-ID",
   "icons": [
     {
