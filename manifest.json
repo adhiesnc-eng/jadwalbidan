@@ -1,8 +1,8 @@
 {
-  "name": "Jadwal Perawat — UPTD Puskesmas Sampanahan",
-  "short_name": "Jadwal Perawat",
-  "description": "Editor Jadwal Jaga Perawat UGD & Rawat Inap serta Rekap Bulanan Perawat UPTD Puskesmas Sampanahan.",
-  "start_url": "./perawat-jadwal.html",
+  "name": "Jadwal Bidan — UPTD Puskesmas Sampanahan",
+  "short_name": "Jadwal Bidan",
+  "description": "Editor Jadwal Jaga Bidan UGD & Rawat Inap serta Rekap Bulanan Bidan UPTD Puskesmas Sampanahan.",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
