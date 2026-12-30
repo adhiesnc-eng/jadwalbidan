@@ -323,6 +323,9 @@
         </div>
 
         <div class="action-grid w-full lg:w-auto">
+            <button id="btn-install-pwa" type="button" onclick="handleInstallPwa()" class="hidden py-3 px-2 md:px-4 bg-pink-600 hover:bg-pink-700 text-white rounded-xl text-[9px] font-black uppercase flex items-center justify-center gap-1.5 shadow-sm">
+                📲 Instal App
+            </button>
             <button type="button" onclick="openRekapModal()" class="py-3 px-2 md:px-4 bg-white border border-pink-200 text-pink-800 rounded-xl text-[9px] font-black uppercase flex items-center justify-center gap-1.5 shadow-sm hover:bg-pink-50">
                 📊 Rekap
             </button>
@@ -468,6 +471,71 @@
             });
         });
     }
+
+    let deferredPwaInstallPrompt = null;
+
+    function isPwaInstalled() {
+        return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+    }
+
+    function isIosSafariBrowser() {
+        const ua = window.navigator.userAgent || "";
+        return /iphone|ipad|ipod/i.test(ua) && !window.MSStream;
+    }
+
+    function syncPwaInstallButton() {
+        const btn = document.getElementById("btn-install-pwa");
+        if (!btn) return;
+        if (isPwaInstalled()) {
+            btn.classList.add("hidden");
+            return;
+        }
+        if (deferredPwaInstallPrompt || isIosSafariBrowser()) {
+            btn.classList.remove("hidden");
+        } else {
+            btn.classList.add("hidden");
+        }
+    }
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        deferredPwaInstallPrompt = e;
+        syncPwaInstallButton();
+    });
+
+    window.addEventListener("appinstalled", () => {
+        deferredPwaInstallPrompt = null;
+        syncPwaInstallButton();
+        showToast("Aplikasi sudah terinstal!");
+    });
+
+    window.addEventListener("DOMContentLoaded", () => {
+        syncPwaInstallButton();
+    });
+
+    window.matchMedia("(display-mode: standalone)").addEventListener?.("change", () => {
+        syncPwaInstallButton();
+    });
+
+    window.handleInstallPwa = async function () {
+        if (isPwaInstalled()) {
+            syncPwaInstallButton();
+            return;
+        }
+        if (deferredPwaInstallPrompt) {
+            deferredPwaInstallPrompt.prompt();
+            const choice = await deferredPwaInstallPrompt.userChoice;
+            deferredPwaInstallPrompt = null;
+            if (choice.outcome === "accepted") {
+                showToast("Aplikasi sedang diinstal...");
+            }
+            syncPwaInstallButton();
+            return;
+        }
+        if (isIosSafariBrowser()) {
+            alert("Untuk menginstal di iOS/Safari: ketuk tombol Bagikan (Share), lalu pilih 'Add to Home Screen' / 'Tambah ke Layar Utama'.");
+        }
+    };
 
     const firebaseConfig = {
         apiKey: "AIzaSyBzxTYsg87Bqn9sVBqzQrO9PckStZ8geME",
