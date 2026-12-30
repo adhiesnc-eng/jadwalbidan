@@ -1,26 +1,43 @@
 {
+  "id": "./",
   "name": "Jadwal Bidan — UPTD Puskesmas Sampanahan",
   "short_name": "Jadwal Bidan",
-  "description": "Editor Jadwal Jaga Bidan, Daftar Bidkor & 4 Bidan Desa, serta Rekap Bu Bidkor UPTD Puskesmas Sampanahan.",
+  "description": "Editor Jadwal Jaga Bidan, Daftar Bidkor & 4 Bidan Desa, serta Rekap Scan Absen Bidan UPTD Puskesmas Sampanahan.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui", "browser"],
   "orientation": "any",
   "background_color": "#fdf6f9",
   "theme_color": "#db2777",
   "lang": "id-ID",
+  "dir": "ltr",
+  "categories": ["health", "medical", "productivity"],
+  "prefer_related_applications": false,
   "icons": [
     {
       "src": "./icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
     },
     {
       "src": "./icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
