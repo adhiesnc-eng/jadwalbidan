@@ -1,4 +1,4 @@
-const CACHE_VERSION = "v2";
+const CACHE_VERSION = "v3";
 const CACHE_NAME = `pkm-jadwal-bidan-${CACHE_VERSION}`;
 
 const CORE_ASSETS = [
@@ -6,14 +6,14 @@ const CORE_ASSETS = [
   "./index.html",
   "./bidkor.html",
   "./admin-lisensi.html",
-  "./manifest.json"
+  "./manifest.json",
+  "./icon-192.png",
+  "./icon-512.png"
 ];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(CORE_ASSETS).catch(() => {});
-    })
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS))
   );
   self.skipWaiting();
 });
@@ -40,28 +40,33 @@ self.addEventListener("fetch", (event) => {
   // Jangan intersep request Firestore / Google APIs / Firebase Auth
   if (
     url.hostname.includes("firestore.googleapis.com") ||
-    url.hostname.includes("firebase") ||
-    url.hostname.includes("googleapis.com") ||
-    url.hostname.includes("gstatic.com")
+    url.hostname.includes("identitytoolkit.googleapis.com") ||
+    url.hostname.includes("securetoken.googleapis.com") ||
+    url.hostname.includes("firebaseio.com") ||
+    url.hostname.includes("firebasestorage.googleapis.com")
   ) {
     return;
   }
 
-  // Untuk navigasi halaman (HTML), utamakan network lalu fallback ke cache
+  // Navigasi halaman (HTML): utamakan network lalu fallback ke cache
   if (req.mode === "navigate") {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+          if (res && res.status === 200) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+          }
           return res;
         })
-        .catch(() => caches.match(req).then((cached) => cached || caches.match("./index.html")))
+        .catch(() =>
+          caches.match(req).then((cached) => cached || caches.match("./index.html"))
+        )
     );
     return;
   }
 
-  // Untuk aset statis lokal di origin yang sama: cache-first lalu update di latar belakang
+  // Aset statis lokal di origin yang sama: cache-first + perbarui di latar belakang
   if (url.origin === self.location.origin) {
     event.respondWith(
       caches.match(req).then((cached) => {
@@ -73,9 +78,20 @@ self.addEventListener("fetch", (event) => {
             }
             return res;
           })
-          .catch(() => cached);
+          .catch(() => null);
 
-        return cached || networkFetch;
+        return (
+          cached ||
+          networkFetch.then(
+            (res) =>
+              res ||
+              new Response("Konten tidak tersedia secara offline.", {
+                status: 503,
+                statusText: "Service Unavailable",
+                headers: { "Content-Type": "text/plain; charset=utf-8" }
+              })
+          )
+        );
       })
     );
   }
